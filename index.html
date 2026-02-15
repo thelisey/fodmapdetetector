@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#2d7a4f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FODMAP">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <title>FODMAP Анализатор</title>
+    <style>
+        :root {
+            --primary: #2d7a4f;
+            --primary-light: #3a9963;
+            --primary-dark: #1e5636;
+            --bg: #f5f7f5;
+            --card-bg: #ffffff;
+            --text: #1a1a1a;
+            --text-secondary: #5a5a5a;
+            --border: #e0e4e0;
+            --danger: #d32f2f;
+            --danger-bg: #fce4e4;
+            --safe: #2d7a4f;
+            --safe-bg: #e8f5e9;
+            --warning: #f57c00;
+            --warning-bg: #fff3e0;
+            --shadow: 0 2px 12px rgba(0,0,0,0.08);
+            --radius: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            padding: 16px 20px;
+            padding-top: max(16px, env(safe-area-inset-top));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .header-subtitle {
+            font-size: 11px;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+
+        .settings-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .settings-btn:active {
+            background: rgba(255,255,255,0.35);
+        }
+
+        .settings-btn svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* Main content */
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+            padding-bottom: max(100px, calc(80px + env(safe-area-inset-bottom)));
+        }
+
+        /* Upload area */
+        .upload-area {
+            background: var(--card-bg);
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 16px;
+        }
+
+        .upload-area:active {
+            border-color: var(--primary);
+            background: var(--safe-bg);
+        }
+
+        .upload-area.has-image {
+            padding: 0;
+            border-style: solid;
+            border-color: var(--primary);
+            overflow: hidden;
+        }
+
+        .upload-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            background: var(--safe-bg);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upload-icon svg {
+            width: 32px;
+            height: 32px;
+            color: var(--primary);
+        }
+
+        .upload-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+
+        .upload-hint {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .preview-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .preview-img {
+            width: 100%;
+            max-height: 300px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .preview-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.6));
+            padding: 20px 16px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .preview-change {
+            color: white;
+            font-size: 13px;
+            background: rgba(255,255,255,0.25);
+            border: none;
+            padding: 6px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+
+        .preview-remove {
+            color: white;
+            background: rgba(255,0,0,0.4);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        /* Action buttons */
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .btn-camera, .btn-gallery {
+            flex: 1;
+            padding: 14px 16px;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-camera {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-camera:active {
+            background: var(--primary-dark);
+        }
+
+        .btn-gallery {
+            background: var(--card-bg);
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-gallery:active {
+            background: var(--safe-bg);
+        }
+
+        .btn-camera svg, .btn-gallery svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Analyze button */
+        .btn-analyze {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(45,122,79,0.3);
+        }
+
+        .btn-analyze:disabled {
+            background: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .btn-analyze:not(:disabled):active {
+            transform: scale(0.98);
+        }
+
+        .btn-analyze svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 15px;
+            color: var(--text-secondary);
+        }
+
+        /* Results */
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .result-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .result-header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            padding: 16px 20px;
+        }
+
+        .dish-name {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .dish-portion {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .fodmap-list {
+            padding: 8px 16px;
+        }
+
+        .fodmap-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 14px 4px;
+            border-bottom: 1px solid var(--border);
+            gap: 10px;
+        }
+
+        .fodmap-item:last-child {
+            border-bottom: none;
+        }
+
+        .fodmap-info {
+            flex: 1;
+        }
+
+        .fodmap-name {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .fodmap-source {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .fodmap-values {
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .fodmap-amount {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .fodmap-ref {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .fodmap-item.danger .fodmap-amount {
+            color: var(--danger);
+        }
+
+        .fodmap-item.danger {
+            background: var(--danger-bg);
+            margin: 0 -4px;
+            padding: 14px 8px;
+            border-radius: 10px;
+        }
+
+        .fodmap-item.safe .fodmap-amount {
+            color: var(--safe);
+        }
+
+        .fodmap-item.warning .fodmap-amount {
+            color: var(--warning);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .badge-safe {
+            background: var(--safe);
+            color: white;
+        }
+
+        .badge-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        /* Summary */
+        .summary-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .summary-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .summary-text {
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        /* Settings modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 600px;
+            border-radius: 20px 20px 0 0;
+            padding: 24px 20px;
+            padding-bottom: max(24px, env(safe-area-inset-bottom));
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .modal-handle {
+            width: 36px;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin: 0 auto 20px;
+        }
+
+        .modal h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        .form-hint {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: monospace;
+        }
+
+        .form-input:focus {
+            border-color: var(--primary);
+        }
+
+        .btn-save {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-save:active {
+            background: var(--primary-dark);
+        }
+
+        /* Error */
+        .error-msg {
+            display: none;
+            background: var(--danger-bg);
+            border: 1px solid var(--danger);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: var(--danger);
+        }
+
+        .error-msg.active {
+            display: block;
+        }
+
+        /* History */
+        .history-section {
+            margin-top: 24px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-secondary);
+        }
+
+        .history-item {
+            background: var(--card-bg);
+            border-radius: 14px;
+            box-shadow: var(--shadow);
+            padding: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .history-item:active {
+            transform: scale(0.98);
+        }
+
+        .history-thumb {
+            width: 56px;
+            height: 56px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .history-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .history-name {
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-date {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .history-status {
+            flex-shrink: 0;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            color: var(--border);
+            margin-bottom: 16px;
+        }
+
+        /* Install banner */
+        .install-banner {
+            display: none;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            border-radius: var(--radius);
+            cursor: pointer;
+        }
+
+        .install-banner.active {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .install-banner-text {
+            flex: 1;
+        }
+
+        .install-banner-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .install-banner-hint {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+
+        .install-banner .btn-install {
+            background: white;
+            color: #1a1a2e;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .install-banner .btn-dismiss {
+            background: none;
+            border: none;
+            color: white;
+            opacity: 0.5;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        /* Responsive */
+        @media (min-width: 600px) {
+            .container {
+                padding: 24px;
+            }
+        }
+
+        /* No API key state */
+        .no-key-notice {
+            background: var(--warning-bg);
+            border: 1px solid var(--warning);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: #e65100;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .no-key-notice svg {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #121212;
+                --card-bg: #1e1e1e;
+                --text: #e0e0e0;
+                --text-secondary: #999;
+                --border: #333;
+                --danger-bg: #3d1515;
+                --safe-bg: #153d22;
+                --warning-bg: #3d2a10;
+                --shadow: 0 2px 12px rgba(0,0,0,0.3);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div>
+            <h1>FODMAP Анализатор</h1>
+            <div class="header-subtitle">Анализ углеводов в еде по фото</div>
+        </div>
+        <button class="settings-btn" onclick="openSettings()" aria-label="Настройки">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                <circle cx="12" cy="12" r="3"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Main content -->
+    <div class="container">
+
+        <!-- Install banner -->
+        <div class="install-banner" id="installBanner">
+            <div class="install-banner-text">
+                <div class="install-banner-title">Установить приложение</div>
+                <div class="install-banner-hint">Добавьте на главный экран для быстрого доступа</div>
+            </div>
+            <button class="btn-install" onclick="installApp(event)">Установить</button>
+            <button class="btn-dismiss" onclick="dismissInstall(event)">&times;</button>
+        </div>
+
+        <!-- No API key notice -->
+        <div class="no-key-notice" id="noKeyNotice" onclick="openSettings()" style="display:none">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span>Для работы необходим API-ключ Anthropic. Нажмите для настройки.</span>
+        </div>
+
+        <!-- Upload area -->
+        <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+            <div id="uploadPlaceholder">
+                <div class="upload-icon">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                        <circle cx="12" cy="13" r="3"/>
+                    </svg>
+                </div>
+                <div class="upload-text">Нажмите, чтобы загрузить фото</div>
+                <div class="upload-hint">или используйте кнопки ниже</div>
+            </div>
+            <div class="preview-container" id="previewContainer" style="display:none">
+                <img class="preview-img" id="previewImg" alt="Preview">
+                <div class="preview-overlay">
+                    <button class="preview-change" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">Заменить</button>
+                    <button class="preview-remove" onclick="event.stopPropagation(); removeImage()">&times;</button>
+                </div>
+            </div>
+        </div>
+
+        <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFileSelect(event)">
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleFileSelect(event)">
+
+        <!-- Action buttons -->
+        <div class="action-buttons">
+            <button class="btn-camera" onclick="document.getElementById('cameraInput').click()">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                    <circle cx="12" cy="13" r="3"/>
+                </svg>
+                Камера
+            </button>
+            <button class="btn-gallery" onclick="document.getElementById('fileInput').click()">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                Галерея
+            </button>
+        </div>
+
+        <!-- Analyze button -->
+        <button class="btn-analyze" id="analyzeBtn" onclick="analyzeImage()" disabled>
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+            </svg>
+            Анализировать
+        </button>
+
+        <!-- Error -->
+        <div class="error-msg" id="errorMsg"></div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div class="loading-text">Анализируем блюдо...<br>Это может занять несколько секунд</div>
+        </div>
+
+        <!-- Results -->
+        <div class="results" id="results"></div>
+
+        <!-- History -->
+        <div class="history-section" id="historySection" style="display:none">
+            <div class="section-title">История анализов</div>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal" onclick="closeSettings(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-handle"></div>
+            <h2>Настройки</h2>
+            <div class="form-group">
+                <label class="form-label">API-ключ Anthropic</label>
+                <input type="password" class="form-input" id="apiKeyInput" placeholder="sk-ant-api03-...">
+                <div class="form-hint">
+                    Получите ключ на <a href="https://console.anthropic.com" target="_blank" style="color:var(--primary)">console.anthropic.com</a>.
+                    Ключ хранится только на вашем устройстве и никуда не передаётся.
+                </div>
+            </div>
+            <button class="btn-save" onclick="saveSettings()">Сохранить</button>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let currentImageBase64 = null;
+        let currentImageType = null;
+        let deferredPrompt = null;
+        let analysisHistory = [];
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            checkApiKey();
+            loadHistory();
+
+            // PWA install prompt
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                if (!localStorage.getItem('installDismissed')) {
+                    document.getElementById('installBanner').classList.add('active');
+                }
+            });
+        });
+
+        // API Key management
+        function checkApiKey() {
+            const key = localStorage.getItem('anthropic_api_key');
+            document.getElementById('noKeyNotice').style.display = key ? 'none' : 'flex';
+        }
+
+        function openSettings() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.add('active');
+            const saved = localStorage.getItem('anthropic_api_key') || '';
+            document.getElementById('apiKeyInput').value = saved;
+        }
+
+        function closeSettings(e) {
+            if (e.target === e.currentTarget) {
+                document.getElementById('settingsModal').classList.remove('active');
+            }
+        }
+
+        function saveSettings() {
+            const key = document.getElementById('apiKeyInput').value.trim();
+            if (key) {
+                localStorage.setItem('anthropic_api_key', key);
+            } else {
+                localStorage.removeItem('anthropic_api_key');
+            }
+            checkApiKey();
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        // PWA install
+        function installApp(e) {
+            e.stopPropagation();
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(() => {
+                    deferredPrompt = null;
+                    document.getElementById('installBanner').classList.remove('active');
+                });
+            }
+        }
+
+        function dismissInstall(e) {
+            e.stopPropagation();
+            localStorage.setItem('installDismissed', '1');
+            document.getElementById('installBanner').classList.remove('active');
+        }
+
+        // Image handling
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Resize if needed
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxSize = 1024;
+                    let { width, height } = img;
+
+                    if (width > maxSize || height > maxSize) {
+                        if (width > height) {
+                            height = (height / width) * maxSize;
+                            width = maxSize;
+                        } else {
+                            width = (width / height) * maxSize;
+                            height = maxSize;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    currentImageBase64 = dataUrl.split(',')[1];
+                    currentImageType = 'image/jpeg';
+
+                    showPreview(dataUrl);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function showPreview(dataUrl) {
+            document.getElementById('uploadPlaceholder').style.display = 'none';
+            document.getElementById('previewContainer').style.display = 'block';
+            document.getElementById('previewImg').src = dataUrl;
+            document.getElementById('uploadArea').classList.add('has-image');
+            document.getElementById('analyzeBtn').disabled = false;
+        }
+
+        function removeImage() {
+            currentImageBase64 = null;
+            currentImageType = null;
+            document.getElementById('uploadPlaceholder').style.display = '';
+            document.getElementById('previewContainer').style.display = 'none';
+            document.getElementById('uploadArea').classList.remove('has-image');
+            document.getElementById('analyzeBtn').disabled = true;
+            document.getElementById('results').classList.remove('active');
+            document.getElementById('results').innerHTML = '';
+        }
+
+        // Analyze
+        async function analyzeImage() {
+            const apiKey = localStorage.getItem('anthropic_api_key');
+            if (!apiKey) {
+                openSettings();
+                return;
+            }
+            if (!currentImageBase64) return;
+
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const error = document.getElementById('errorMsg');
+            const btn = document.getElementById('analyzeBtn');
+
+            loading.classList.add('active');
+            results.classList.remove('active');
+            results.innerHTML = '';
+            error.classList.remove('active');
+            btn.disabled = true;
+
+            const systemPrompt = `Ты — эксперт-диетолог, специализирующийся на FODMAP-диете. Твоя задача — проанализировать фотографию еды и оценить содержание FODMAP-углеводов.
+
+Проанализируй фотографию и ответь СТРОГО в формате JSON (без markdown, без \`\`\`):
+
+{
+  "dish_name": "Название блюда",
+  "portion_size": "~XXX г",
+  "fodmaps": [
+    {
+      "name": "Фруктаны",
+      "source": "источник в блюде (например, пшеница, лук)",
+      "amount_min": 0.0,
+      "amount_max": 0.0,
+      "unit": "г",
+      "ref_min": 0.0,
+      "ref_max": 0.0,
+      "status": "safe|warning|danger"
+    }
+  ],
+  "summary": "Общий вывод о блюде с точки зрения FODMAP-диеты. 2-3 предложения."
+}
+
+Обязательно оцени ВСЕ основные группы FODMAP:
+1. Фруктаны (Fructans) — пшеница, рожь, лук, чеснок. Безопасная доза: ~0.3–0.5 г
+2. ГОС / Галактоолигосахариды (GOS) — бобовые, орехи. Безопасная доза: ~0.3 г
+3. Лактоза (Lactose) — молочные продукты. Безопасная доза: ~1.0 г
+4. Избыточная фруктоза (Excess Fructose) — мёд, яблоки, манго. Безопасная доза: ~0.15–0.4 г
+5. Сорбитол (Sorbitol) — яблоки, груши, косточковые. Безопасная доза: ~0.2–0.4 г
+6. Маннитол (Mannitol) — грибы, цветная капуста. Безопасная доза: ~0.3–0.5 г
+
+Правила status:
+- "safe" — количество ≤ безопасной дозы
+- "warning" — количество немного превышает безопасную дозу (до 2x)
+- "danger" — количество значительно превышает безопасную дозу (>2x)
+
+Если FODMAP отсутствует в блюде, поставь amount_min и amount_max = 0, status = "safe".
+Отвечай ТОЛЬКО JSON, без пояснений.`;
+
+            try {
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': apiKey,
+                        'anthropic-version': '2023-06-01',
+                        'anthropic-dangerous-direct-browser-access': 'true'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-5-20250929',
+                        max_tokens: 2048,
+                        messages: [{
+                            role: 'user',
+                            content: [
+                                {
+                                    type: 'image',
+                                    source: {
+                                        type: 'base64',
+                                        media_type: currentImageType,
+                                        data: currentImageBase64
+                                    }
+                                },
+                                {
+                                    type: 'text',
+                                    text: systemPrompt
+                                }
+                            ]
+                        }]
+                    })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.error?.message || `Ошибка API: ${response.status}`);
+                }
+
+                const data = await response.json();
+                const text = data.content[0].text.trim();
+
+                // Parse JSON from response
+                let parsed;
+                try {
+                    parsed = JSON.parse(text);
+                } catch {
+                    // Try to extract JSON from text
+                    const jsonMatch = text.match(/\{[\s\S]*\}/);
+                    if (jsonMatch) {
+                        parsed = JSON.parse(jsonMatch[0]);
+                    } else {
+                        throw new Error('Не удалось распознать ответ');
+                    }
+                }
+
+                renderResults(parsed);
+                saveToHistory(parsed);
+
+            } catch (err) {
+                error.textContent = err.message;
+                error.classList.add('active');
+            } finally {
+                loading.classList.remove('active');
+                btn.disabled = false;
+            }
+        }
+
+        // Render results
+        function renderResults(data) {
+            const results = document.getElementById('results');
+
+            const statusIcon = {
+                safe: '✅',
+                warning: '⚠️',
+                danger: '🔴'
+            };
+
+            const statusLabel = {
+                safe: 'Безопасно',
+                warning: 'Внимание',
+                danger: 'Превышено'
+            };
+
+            const statusBadgeClass = {
+                safe: 'badge-safe',
+                warning: 'badge-warning',
+                danger: 'badge-danger'
+            };
+
+            let fodmapHtml = data.fodmaps.map(f => {
+                const amountStr = f.amount_min === f.amount_max
+                    ? `${f.amount_min} ${f.unit}`
+                    : `${f.amount_min}–${f.amount_max} ${f.unit}`;
+
+                const refStr = f.ref_min === f.ref_max
+                    ? `Норма: ${f.ref_min} ${f.unit}`
+                    : `Норма: ${f.ref_min}–${f.ref_max} ${f.unit}`;
+
+                return `
+                    <div class="fodmap-item ${f.status}">
+                        <div class="fodmap-info">
+                            <div class="fodmap-name">${f.name} <span class="badge ${statusBadgeClass[f.status]}">${statusLabel[f.status]}</span></div>
+                            <div class="fodmap-source">${f.source || '—'}</div>
+                        </div>
+                        <div class="fodmap-values">
+                            <div class="fodmap-amount">${amountStr}</div>
+                            <div class="fodmap-ref">${refStr}</div>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            // Determine overall status
+            const hasAnyDanger = data.fodmaps.some(f => f.status === 'danger');
+            const hasAnyWarning = data.fodmaps.some(f => f.status === 'warning');
+            const overallStatus = hasAnyDanger ? 'danger' : hasAnyWarning ? 'warning' : 'safe';
+            const overallEmoji = hasAnyDanger ? '🔴' : hasAnyWarning ? '⚠️' : '✅';
+            const overallText = hasAnyDanger ? 'Не рекомендуется при FODMAP-диете' : hasAnyWarning ? 'Употреблять с осторожностью' : 'Подходит для FODMAP-диеты';
+
+            results.innerHTML = `
+                <div class="result-card">
+                    <div class="result-header">
+                        <div class="dish-name">${data.dish_name}</div>
+                        <div class="dish-portion">${overallEmoji} ${data.portion_size} · ${overallText}</div>
+                    </div>
+                    <div class="fodmap-list">${fodmapHtml}</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-title">📋 Заключение</div>
+                    <div class="summary-text">${data.summary}</div>
+                </div>
+            `;
+
+            results.classList.add('active');
+            results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // History
+        function loadHistory() {
+            try {
+                analysisHistory = JSON.parse(localStorage.getItem('fodmap_history') || '[]');
+                renderHistory();
+            } catch { analysisHistory = []; }
+        }
+
+        function saveToHistory(data) {
+            const entry = {
+                id: Date.now(),
+                dish_name: data.dish_name,
+                portion_size: data.portion_size,
+                date: new Date().toLocaleDateString('ru-RU'),
+                hasDanger: data.fodmaps.some(f => f.status === 'danger'),
+                hasWarning: data.fodmaps.some(f => f.status === 'warning'),
+                data: data,
+                thumbnail: currentImageBase64 ? `data:image/jpeg;base64,${currentImageBase64.substring(0, 200)}...` : null
+            };
+
+            // Store without full image for space
+            analysisHistory.unshift(entry);
+            if (analysisHistory.length > 20) analysisHistory = analysisHistory.slice(0, 20);
+
+            try {
+                // Save without thumbnail to save space
+                const toSave = analysisHistory.map(h => ({ ...h, thumbnail: null }));
+                localStorage.setItem('fodmap_history', JSON.stringify(toSave));
+            } catch { /* storage full */ }
+
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const section = document.getElementById('historySection');
+            const list = document.getElementById('historyList');
+
+            if (analysisHistory.length === 0) {
+                section.style.display = 'none';
+                return;
+            }
+
+            section.style.display = 'block';
+            list.innerHTML = analysisHistory.map(h => {
+                const icon = h.hasDanger ? '🔴' : h.hasWarning ? '⚠️' : '✅';
+                return `
+                    <div class="history-item" onclick='renderResults(${JSON.stringify(h.data).replace(/'/g, "&#39;")})'>
+                        <div style="font-size:28px;width:48px;text-align:center">${icon}</div>
+                        <div class="history-info">
+                            <div class="history-name">${h.dish_name}</div>
+                            <div class="history-date">${h.date} · ${h.portion_size}</div>
+                        </div>
+                        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#ccc" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </div>`;
+            }).join('');
+        }
+
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    </script>
+
+</body>
+</html>
